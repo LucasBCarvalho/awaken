@@ -23,6 +23,7 @@ const INTRO = 'Você foi escolhido como Jogador.';
         @switch (step()) {
           @case (0) {
             <div class="intro">
+              <img class="logo" src="logo.svg" alt="Awaken" width="356" height="284" />
               <p class="typed display">{{ typed() }}<span class="caret">_</span></p>
               @if (typedDone()) {
                 <aw-system-window header="NOTIFICAÇÃO" class="fadein">
@@ -92,6 +93,7 @@ const INTRO = 'Você foi escolhido como Jogador.';
     .dots i { width: 22px; height: 3px; border-radius: 2px; background: rgba(47,139,255,.2); transition: background .3s; }
     .dots i.on { background: var(--system-glow); box-shadow: 0 0 6px var(--system-glow); }
     .intro { display: flex; flex-direction: column; gap: 28px; }
+    .logo { width: min(260px, 70%); height: auto; margin: 0 auto; }
     .typed { font-size: 1.6rem; color: var(--system-cyan); text-align: center; min-height: 4rem; text-shadow: 0 0 18px rgba(92,200,255,.6); }
     .caret { animation: blink 1s steps(1) infinite; color: var(--system-blue); }
     @keyframes blink { 50% { opacity: 0; } }
