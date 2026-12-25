@@ -21,6 +21,7 @@ src/app/
     models.ts          tipos (Quest, GameState, itens…)
     rules.ts           fórmulas: XP ⌈50·n^1,3⌉, multiplicadores, ranks, raridade, períodos
     catalog.ts         itens, classes, objetivos do onboarding, sugestões do Sistema
+    portals.ts         portais, inimigos, dano e combate
     game.store.ts      estado (signals) + persistência + resets diário/semanal/mensal
     quick-parse.ts     criação rápida em linguagem natural (offline)
     feedback.service   háptico + som curto
@@ -43,9 +44,10 @@ src/app/
 - Reduzir movimento, desligar brilho, vibração e som opcionais
 - Biblioteca de missões (48 modelos em 6 áreas) com guia "como fazer", treinos exercício a exercício e 3 níveis
 - "Sistema, me fortaleça": recomenda missões pelos atributos fracos, objetivos, limite de Diárias e taxa de conclusão
-- 22 conquistas com 5 níveis (Bronze, Prata, Ouro, Platina e Diamante), recompensas e títulos
+- Portais de Rank E a S: andares com monstros, chefe, prazo de 7 dias, contra-ataque e recompensas
+- 23 conquistas com 5 níveis (Bronze, Prata, Ouro, Platina e Diamante), recompensas e títulos
 
 ## Próximos passos
 
-Notificações locais (`@capacitor/local-notifications`), Dungeons, Sombras, tema claro/alto contraste,
+Notificações locais (`@capacitor/local-notifications`), Extração de Sombras, tema claro/alto contraste,
 backend (Supabase) com validação de XP no servidor, widgets e integração com Health Connect/HealthKit.

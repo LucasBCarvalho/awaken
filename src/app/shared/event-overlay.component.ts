@@ -5,6 +5,8 @@ import { GameStore } from '../core/game.store';
 import { GameEvent } from '../core/models';
 import { ITEM_MAP, ITEM_TYPE_LABEL, SYSTEM_LINES } from '../core/catalog';
 import { RARITY } from '../core/rules';
+import { PORTALS } from '../core/portals';
+import { FoeArtComponent } from './foe-art.component';
 import { ACHIEVEMENT_MAP, TIERS, tierDescription } from '../core/achievements';
 import { SystemWindowComponent } from './system-window.component';
 import { RankBadgeComponent } from './rank-badge.component';
@@ -13,23 +15,26 @@ interface Float {
   id: number;
   xp: number;
   gold: number;
+  hit?: { damage: number; crit: boolean; foe: string; felled: boolean };
 }
 
 @Component({
   selector: 'aw-event-overlay',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SystemWindowComponent, RankBadgeComponent, IonIcon],
+  imports: [SystemWindowComponent, RankBadgeComponent, FoeArtComponent, IonIcon],
   template: `
     <div class="floats" aria-hidden="true">
       @for (f of floats(); track f.id) {
         <div class="float">
           <span class="chip">+{{ f.xp }} XP</span>
           @if (f.gold) { <span class="chip gold">+{{ f.gold }} ouro</span> }
+          @if (f.hit; as h) { <span class="chip hit">{{ h.crit ? 'Crítico! ' : '' }}{{ h.damage }} de dano{{ h.felled ? ' · derrotado' : '' }}</span> }
         </div>
       }
     </div>
     <div class="sr-only" aria-live="polite">{{ announce() }}</div>
 
+    <!-- Nas telas .full o clique nos botões sobe até a tela, que já dispensa o evento. -->
     @if (current(); as e) {
       @switch (e.kind) {
         @case ('levelup') {
@@ -43,7 +48,7 @@ interface Float {
               <p class="lv-pts">+{{ e.points }} pontos de atributo · HP e Mana restaurados</p>
               <div class="lv-actions">
                 <button class="btn" (click)="goProfile($event)">Distribuir pontos</button>
-                <button class="btn ghost" (click)="dismiss()">Continuar</button>
+                <button class="btn ghost">Continuar</button>
               </div>
               <p class="skip">Toque em qualquer lugar para pular</p>
             </div>
@@ -56,7 +61,19 @@ interface Float {
               <aw-rank-badge [rank]="e.rank" [size]="140" />
               <div class="lv-title">RANK {{ e.rank }}</div>
               <p class="lv-line">O Sistema reconhece sua evolução. +50 Cristais de Mana.</p>
-              <button class="btn" (click)="dismiss()">Aceitar</button>
+              <button class="btn">Aceitar</button>
+            </div>
+          </div>
+        }
+        @case ('portal') {
+          <div class="full portal" (click)="dismiss()" role="dialog" aria-label="Portal fechado">
+            <div class="lv-content">
+              <div class="lv-tag">[ PORTAL FECHADO ]</div>
+              <aw-foe-art class="slain" [kind]="e.boss.kind" [boss]="true" [size]="170" [color]="portals[e.rank].color" />
+              <div class="lv-title">{{ e.boss.name }}</div>
+              <p class="lv-line">Chefe derrotado em {{ portals[e.rank].name }}.</p>
+              <p class="lv-pts">+{{ e.xp }} XP · +{{ e.gold }} ouro</p>
+              <button class="btn">Coletar</button>
             </div>
           </div>
         }
@@ -112,6 +129,13 @@ interface Float {
     .float { display: flex; gap: 6px; animation: rise 1.3s cubic-bezier(.2,.8,.2,1) both; }
     .float .chip { font-size: .95rem; padding: 6px 12px; background: rgba(8,16,32,.92); box-shadow: 0 0 16px rgba(92,200,255,.35); }
     @keyframes rise { 0% { opacity: 0; transform: translateY(40px) scale(.9); } 20% { opacity: 1; transform: translateY(0) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-90px) scale(.85); } }
+
+    .float { flex-wrap: wrap; justify-content: center; }
+    .float .hit { color: #ffb3c0; border-color: rgba(255,59,92,.6); }
+    .portal { background: radial-gradient(circle at 50% 35%, rgba(58,28,113,.97), rgba(2,4,10,.98) 65%); }
+    .portal .lv-title { font-size: 2rem; }
+    .slain { display: block; width: 170px; margin: 14px auto; animation: slain 1s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes slain { 0% { transform: scale(1.5); opacity: 0; } 35% { transform: scale(1) rotate(-3deg); opacity: 1; } 50% { transform: rotate(3deg); } 65% { transform: rotate(-2deg); } 100% { transform: none; } }
 
     .backdrop { position: absolute; inset: 0; background: rgba(2,4,10,.72); display: grid; place-items: center; padding: 24px; animation: fade .2s ease both; }
     .win { width: 100%; max-width: 380px; }
@@ -172,10 +196,10 @@ export class EventOverlayComponent {
       const e = this.store.events()[0];
       if (!e || e.kind !== 'reward') return;
       untracked(() => {
-        const f = { id: ++this.seq, xp: e.xp, gold: e.gold };
+        const f = { id: ++this.seq, xp: e.xp, gold: e.gold, hit: e.hit };
         this.floats.update((l) => [...l, f]);
-        this.announce.set(`Missão concluída, mais ${e.xp} XP e ${e.gold} de ouro`);
-        setTimeout(() => this.floats.update((l) => l.filter((x) => x.id !== f.id)), 1400);
+        this.announce.set(`Missão concluída, mais ${e.xp} XP e ${e.gold} de ouro${e.hit ? `. ${e.hit.damage} de dano em ${e.hit.foe}` : ''}`);
+        setTimeout(() => this.floats.update((l) => l.filter((x) => x.id !== f.id)), e.hit ? 2000 : 1400);
         this.store.dismissEvent();
         if (this.store.canUndo()) this.showUndo();
       });
@@ -213,6 +237,7 @@ export class EventOverlayComponent {
   item(id: string) {
     return ITEM_MAP[id];
   }
+  readonly portals = PORTALS;
   readonly tiers = TIERS;
   ach(id: string) {
     return ACHIEVEMENT_MAP[id];

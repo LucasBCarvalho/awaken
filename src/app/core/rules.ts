@@ -31,9 +31,9 @@ export function streakBonus(streak: number): number {
 }
 
 export const RANKS: { rank: Rank; minLevel: number; unlock: string }[] = [
-  { rank: 'E', minLevel: 1, unlock: 'Missões diárias, inventário básico' },
+  { rank: 'E', minLevel: 1, unlock: 'Missões diárias e Portais Rank E' },
   { rank: 'D', minLevel: 10, unlock: 'Semanais avançadas, loja completa' },
-  { rank: 'C', minLevel: 25, unlock: 'Dungeons, primeira Sombra' },
+  { rank: 'C', minLevel: 25, unlock: 'Portais Rank C, primeira Sombra' },
   { rank: 'B', minLevel: 40, unlock: 'Raids mensais, crafting' },
   { rank: 'A', minLevel: 60, unlock: 'Itens épicos, títulos raros' },
   { rank: 'S', minLevel: 80, unlock: 'Classe secreta, aura mítica' },

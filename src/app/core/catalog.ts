@@ -18,7 +18,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'amulet_sight', name: 'Amuleto da Visão', type: 'accessory', rarity: 'rare', icon: 'eye', description: '+3% chance de drop.', minLevel: 4, dropBonus: 0.03, price: 380 },
   { id: 'crown_dawn', name: 'Diadema da Aurora', type: 'accessory', rarity: 'epic', icon: 'star', description: '+10% ouro e +3% XP.', minLevel: 8, goldBonus: 0.1, xpBonus: 0.03 },
   { id: 'heart_first', name: 'Coração do Primeiro Chefe', type: 'accessory', rarity: 'legendary', icon: 'diamond', description: '+8% XP, +8% ouro, +5% drop.', minLevel: 15, xpBonus: 0.08, goldBonus: 0.08, dropBonus: 0.05 },
-  { id: 'key_e', name: 'Chave de Portal Rank E', type: 'key', rarity: 'uncommon', icon: 'key', description: 'Abre um Portal Rank E (em breve).', minLevel: 1, price: 120 },
+  { id: 'key_e', name: 'Chave de Portal Rank E', type: 'key', rarity: 'uncommon', icon: 'key', description: 'Abre um Portal Rank E além da entrada grátis da semana.', minLevel: 1, price: 120 },
   { id: 'aura_azure', name: 'Aura Cerúlea', type: 'cosmetic', rarity: 'rare', icon: 'aperture', description: 'Apenas visual.', minLevel: 1 },
 ];
 

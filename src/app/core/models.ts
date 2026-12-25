@@ -94,6 +94,26 @@ export interface DayRecord {
   absent?: boolean;
 }
 
+export type FoeKind = 'beast' | 'spider' | 'golem' | 'specter' | 'knight' | 'demon';
+
+export interface PortalFoe {
+  name: string;
+  kind: FoeKind;
+  hp: number;
+  maxHp: number;
+  boss: boolean;
+}
+
+export interface Portal {
+  rank: Rank;
+  /** Índice do inimigo atual. */
+  floor: number;
+  foes: PortalFoe[];
+  /** Último dia para fechar o portal (inclusive). */
+  deadline: string;
+  lastHit: { damage: number; crit: boolean; foe: string } | null;
+}
+
 export interface SurpriseQuest {
   date: string;
   title: string;
@@ -166,6 +186,9 @@ export interface GameState {
   penaltyProgress: number;
   surprise: SurpriseQuest | null;
   exam: PromotionExam | null;
+  portal: Portal | null;
+  /** Semana em que a entrada gratuita em portais foi usada. */
+  portalWeek: string;
   totalCompleted: number;
   settings: Settings;
   /** Contadores para conquistas. */
@@ -186,11 +209,13 @@ export interface Stats {
   goldEarned: number;
   redeemed: number;
   escapes: number;
+  portals: number;
 }
 
 /** Eventos de feedback consumidos pela camada visual (janelas do Sistema, level up). */
 export type GameEvent =
-  | { kind: 'reward'; xp: number; gold: number; attribute: AttributeKey }
+  | { kind: 'reward'; xp: number; gold: number; attribute: AttributeKey; hit?: { damage: number; crit: boolean; foe: string; felled: boolean } }
+  | { kind: 'portal'; rank: Rank; boss: PortalFoe; xp: number; gold: number }
   | { kind: 'item'; itemId: string; source: string }
   | { kind: 'levelup'; level: number; points: number }
   | { kind: 'system'; title: string; message: string; tone?: 'blue' | 'red' | 'violet' | 'gold' }

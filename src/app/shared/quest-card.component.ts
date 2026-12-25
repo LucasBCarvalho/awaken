@@ -45,6 +45,7 @@ import { GameStore } from '../core/game.store';
               <span class="chip gold">+{{ reward().gold }} ouro</span>
               <span class="chip attr"><ion-icon [name]="attr().icon" />{{ quest().attribute }}</span>
               <span class="chip diff">{{ diff().label }}</span>
+              @if (pending() && store.state().portal) { <span class="chip hit">{{ store.damageOf(quest()) }} de dano</span> }
             </div>
             @if (quest().target > 1) {
               <div class="prog">
@@ -96,6 +97,7 @@ import { GameStore } from '../core/game.store';
     .done .ring .arc { stroke: var(--success); }
     .main { flex: 1; min-width: 0; }
     .title { font-weight: 600; font-size: 1rem; line-height: 1.3; margin: 2px 0 8px; overflow-wrap: anywhere; }
+    .hit { color: #ffb3c0; border-color: rgba(255,59,92,.5); }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .main { cursor: pointer; }
     .guide { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; vertical-align: 2px; font-family: var(--font-display); font-weight: 700;
@@ -110,7 +112,7 @@ import { GameStore } from '../core/game.store';
   `,
 })
 export class QuestCardComponent {
-  private readonly store = inject(GameStore);
+  protected readonly store = inject(GameStore);
   readonly quest = input.required<Quest>();
   readonly edit = output<Quest>();
   readonly remove = output<Quest>();

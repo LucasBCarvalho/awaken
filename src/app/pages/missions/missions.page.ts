@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActionSheetController, AlertController, IonContent, IonHeader, IonIcon, IonToolbar, ModalController } from '@ionic/angular';
 import { openCreateMenu, openLibrary, openQuestDetail, openRecommend } from '../library/open';
+import { Router } from '@angular/router';
+import { PORTALS } from '../../core/portals';
+import { FoeArtComponent } from '../../shared/foe-art.component';
+import { StatBarComponent } from '../../shared/stat-bar.component';
 import { GameStore } from '../../core/game.store';
 import { ChestKind, Quest, QuestType } from '../../core/models';
 import { FOCUS_MINUTES, SKILL_COST, nextResetAt, streakBonus } from '../../core/rules';
@@ -19,7 +23,7 @@ const TABS: { key: QuestType; label: string }[] = [
 @Component({
   selector: 'aw-missions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IonContent, IonHeader, IonToolbar, IonIcon, HeroHeaderComponent, QuestCardComponent, SystemWindowComponent],
+  imports: [IonContent, IonHeader, IonToolbar, IonIcon, HeroHeaderComponent, QuestCardComponent, SystemWindowComponent, FoeArtComponent, StatBarComponent],
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar>
@@ -82,6 +86,14 @@ const TABS: { key: QuestType; label: string }[] = [
             <p class="muted small">Expira em <span class="num">{{ surpriseLeft() }}</span> · +{{ s().surprise!.xp }} XP</p>
             <button class="btn block" type="button" (click)="store.completeSurprise()">Concluído</button>
           </aw-system-window>
+        }
+
+        @if (foe(); as f) {
+          <button class="battle" type="button" (click)="goPortals()" [attr.aria-label]="'Portal em andamento: ' + f.name + ', ' + f.hp + ' de ' + f.maxHp + ' de HP'">
+            @for (hp of [f.hp]; track hp) { <aw-foe-art class="shake" [kind]="f.kind" [boss]="f.boss" [size]="52" [color]="foeColor()" /> }
+            <span class="binfo"><b>{{ f.name }}</b><aw-stat-bar kind="hp" [label]="f.boss ? 'CHEFE' : 'HP'" [value]="f.hp" [max]="f.maxHp" [showText]="true" /></span>
+            <ion-icon name="chevron-forward" />
+          </button>
         }
 
         <div class="seg" role="tablist">
@@ -169,6 +181,11 @@ const TABS: { key: QuestType; label: string }[] = [
       font-family: var(--font-display); font-weight: 700; font-size: .82rem; letter-spacing: .04em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; gap: 5px; }
     .seg-btn.on { background: rgba(47,139,255,.2); color: var(--system-cyan); box-shadow: inset 0 0 0 1px rgba(92,200,255,.45); }
     .cnt { font-size: .68rem; min-width: 18px; padding: 1px 5px; border-radius: 99px; background: rgba(255,255,255,.08); }
+    .battle { width: 100%; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border-radius: 14px; font: inherit; color: var(--text-primary); text-align: left;
+      border: 1px solid rgba(255,59,92,.4); background: linear-gradient(120deg, rgba(255,59,92,.14), rgba(11,18,32,.9)); }
+    .binfo { flex: 1; min-width: 0; } .binfo b { font-family: var(--font-display); letter-spacing: .04em; }
+    .shake { animation: shake .45s ease both; }
+    @keyframes shake { 20% { transform: translateX(-6px) scale(1.06); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
     .cycle { margin: -4px 2px 12px; }
 
     .empty { text-align: center; padding: 30px 10px; }
@@ -186,12 +203,18 @@ const TABS: { key: QuestType; label: string }[] = [
   `,
 })
 export class MissionsPage {
+  private readonly router = inject(Router);
   protected readonly store = inject(GameStore);
   private readonly modals = inject(ModalController);
   private readonly alerts = inject(AlertController);
   private readonly sheets = inject(ActionSheetController);
 
   readonly s = this.store.state;
+  readonly foe = computed(() => {
+    const p = this.s().portal;
+    return p ? p.foes[p.floor] : null;
+  });
+  readonly foeColor = computed(() => PORTALS[this.s().portal?.rank ?? 'E'].color);
   readonly tabs = TABS;
   readonly tab = signal<QuestType>('daily');
   readonly focusCost = SKILL_COST.focus;
@@ -211,6 +234,10 @@ export class MissionsPage {
   });
   readonly focusLeft = computed(() => this.minsLeft(this.s().focusUntil));
   readonly surpriseLeft = computed(() => this.minsLeft(this.s().surprise?.expiresAt ?? null));
+
+  goPortals(): void {
+    this.router.navigateByUrl('/portais');
+  }
 
   readonly chestList = computed(() => {
     const a = this.store.chestAvailable();
