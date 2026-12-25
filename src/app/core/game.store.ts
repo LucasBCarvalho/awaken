@@ -3,7 +3,7 @@ import { Preferences } from '@capacitor/preferences';
 import { App as CapApp } from '@capacitor/app';
 import {
   AttributeKey, ChestKind, ClassKey, Difficulty, Equipment, GameEvent, GameState, ItemDef,
-  Quest, QuestType, Rarity, Stats,
+  Quest, QuestType, Rank, Rarity, Stats,
 } from './models';
 import {
   ANTI_FARM_AFTER, ATTRIBUTES, ATTRIBUTE_KEYS, ATTRIBUTE_XP_STEP, DAILY_FAIL_DAMAGE, DIFFICULTY,
@@ -15,6 +15,7 @@ import { CLASSES, FIXED_SHOP, ITEMS, ITEM_MAP, OBJECTIVES, QuestTemplate, SURPRI
 import { FeedbackService } from './feedback.service';
 import { LEVEL_LABEL, LIBRARY, Level, LibraryTemplate, levelForRank, resolveTemplate } from './library';
 import { isExempt, summarizeDay } from './calendar';
+import { PORTALS, PORTAL_BREAK_DAMAGE, SURPRISE_DAMAGE, canEnter, critChance, openPortal, questDamage, strike } from './portals';
 import { ACHIEVEMENTS, TIERS, tiersReached } from './achievements';
 
 export interface Proposal {
@@ -71,6 +72,8 @@ function initialState(): GameState {
     penaltyProgress: 0,
     surprise: null,
     exam: null,
+    portal: null,
+    portalWeek: '',
     totalCompleted: 0,
     settings: {
       resetHour: 0,
@@ -99,6 +102,7 @@ function initialStats(): Stats {
     goldEarned: 0,
     redeemed: 0,
     escapes: 0,
+    portals: 0,
   };
 }
 
@@ -145,6 +149,9 @@ export class GameStore {
     const f = this._state().focusUntil;
     return !!f && f > this.now();
   });
+  /** Entrada gratuita em portal ainda disponível nesta semana. */
+  readonly freePortal = computed(() => this._state().portalWeek !== weekKey(new Date(this.now()), this._state().settings.resetHour));
+  readonly portalKeys = computed(() => this._state().inventory.find((e) => e.itemId === 'key_e')?.qty ?? 0);
   readonly equippedItems = computed<ItemDef[]>(() => {
     const s = this._state();
     return (Object.values(s.equipment) as (string | null)[])
@@ -527,12 +534,65 @@ export class GameStore {
       }
 
       this.gainXp(s, xpGain, events);
+      const halved = t.origin === 'user' && s.userCompletionsToday > ANTI_FARM_AFTER;
+      this.attackPortal(s, this.damageOf(q, before) * (halved ? 0.5 : 1), events);
     });
 
     for (const e of events) if (e.kind !== 'reward') this.emit(e);
     this.emit(events[0]);
     if (events.some((e) => e.kind === 'levelup')) this.fx.heavy();
     else this.fx.success();
+  }
+
+  /** Dano que a missão causa no portal, sem contar crítico. */
+  damageOf(q: Quest, s: GameState = this._state()): number {
+    const entry = s.inventory.find((e) => e.uid === s.equipment.weapon);
+    return questDamage(q, s, entry ? { item: ITEM_MAP[entry.itemId], upgrade: entry.upgrade } : null);
+  }
+
+  /** Entra em um portal: usa a entrada grátis da semana ou, no Rank E, uma chave. */
+  enterPortal(rank: Rank): boolean {
+    const s0 = this._state();
+    const free = this.freePortal();
+    const withKey = !free && rank === 'E' && this.portalKeys() > 0;
+    if (s0.portal || !canEnter(s0, rank) || (!free && !withKey)) {
+      this.fx.warn();
+      return false;
+    }
+    this.mutate((s) => {
+      if (withKey) {
+        const key = s.inventory.find((e) => e.itemId === 'key_e')!;
+        key.qty--;
+        s.inventory = s.inventory.filter((e) => e.qty > 0);
+      } else {
+        s.portalWeek = weekKey(new Date(), s.settings.resetHour);
+      }
+      s.portal = openPortal(rank, s.lastDayKey);
+    });
+    this.fx.heavy();
+    return true;
+  }
+
+  private attackPortal(s: GameState, damage: number, events: GameEvent[]): void {
+    const p = s.portal;
+    if (!p) return;
+    const { felled, cleared } = strike(p, Math.max(1, Math.round(damage)), Math.random() < critChance(s));
+    const reward = events.find((e) => e.kind === 'reward');
+    if (reward?.kind === 'reward') reward.hit = { ...p.lastHit!, felled: felled.length > 0 };
+    if (!cleared) return;
+
+    const def = PORTALS[p.rank];
+    s.portal = null;
+    s.stats.portals++;
+    s.gold += def.gold;
+    s.stats.goldEarned += def.gold;
+    this.dayRecord(s, s.lastDayKey).xp += def.xp;
+    events.push({ kind: 'portal', rank: p.rank, boss: p.foes[p.foes.length - 1], xp: def.xp, gold: def.gold });
+    const itemId = this.rollItem(rollRarity(Math.random, def.loot));
+    this.addItem(s, itemId);
+    s.stats.items++;
+    events.push({ kind: 'item', itemId, source: `Deixado por ${p.foes[p.foes.length - 1].name}` });
+    this.gainXp(s, def.xp, events);
   }
 
   private gainXp(s: GameState, amount: number, events: GameEvent[]): void {
@@ -673,7 +733,9 @@ export class GameStore {
       s.hp = Math.max(0, s.hp - dmg);
       events.push({
         kind: 'system', tone: 'red', title: 'RELATÓRIO DO DIA',
-        message: `${failed.length} missão(ões) diária(s) não cumprida(s). −${dmg} HP.`,
+        message: s.portal
+          ? `${s.portal.foes[s.portal.floor].name} contra-atacou: ${failed.length} missão(ões) diária(s) não cumprida(s). −${dmg} HP.`
+          : `${failed.length} missão(ões) diária(s) não cumprida(s). −${dmg} HP.`,
       });
       for (const q of failed) {
         q.failStreak++;
@@ -717,6 +779,8 @@ export class GameStore {
     }
     if (s.exam && s.exam.status === 'passed') s.exam = null;
 
+    this.closePortalDay(s, prev, today, events);
+
     if (s.hp <= 0 && !(s.penaltyUntil && s.penaltyUntil > Date.now())) {
       s.penaltyUntil = Date.now() + 24 * 3600_000;
       s.penaltyProgress = 0;
@@ -729,6 +793,22 @@ export class GameStore {
     s.mana = MAX_MANA;
     s.userCompletionsToday = 0;
     s.lastDayKey = today;
+  }
+
+  /** Férias adiam o prazo do portal; passado o prazo, ele se rompe. */
+  private closePortalDay(s: GameState, prev: string, today: string, events: GameEvent[]): void {
+    const p = s.portal;
+    if (!p) return;
+    const vacation = s.settings.vacationUntil;
+    for (let d = prev; vacation && d < today && d <= vacation; d = addDays(d, 1)) p.deadline = addDays(p.deadline, 1);
+    if (today <= p.deadline) return;
+    const dmg = Math.round(PORTAL_BREAK_DAMAGE * (1 - this.bonuses().shield));
+    s.hp = Math.max(0, s.hp - dmg);
+    s.portal = null;
+    events.push({
+      kind: 'system', tone: 'red', title: 'PORTAL ROMPIDO',
+      message: `O prazo acabou e ${p.foes[p.floor].name} escapou de ${PORTALS[p.rank].name}. −${dmg} HP. Seu nível e seus itens continuam intactos.`,
+    });
   }
 
   private prevRank(r: GameState['rank']): GameState['rank'] {
@@ -798,6 +878,7 @@ export class GameStore {
       const rec = this.dayRecord(s, s.lastDayKey);
       rec.extra = (rec.extra ?? 0) + 1;
       this.gainXp(s, sp.xp, events);
+      this.attackPortal(s, SURPRISE_DAMAGE, events);
     });
     for (const e of events) this.emit(e);
     this.fx.success();

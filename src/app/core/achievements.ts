@@ -46,6 +46,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'foco', name: 'Estado de Fluxo', category: 'Disciplina', icon: 'sparkles', description: 'Ative o Foco {n} vez(es).', targets: [1, 10, 50, 150, 400], metric: (s) => s.stats.focus },
   { id: 'ocultas', name: 'Olhos Atentos', category: 'Disciplina', icon: 'eye', description: 'Complete {n} missões ocultas.', targets: [1, 7, 30, 100, 250], metric: (s) => s.stats.surprises },
 
+  { id: 'portais', name: 'Fechador de Portais', category: 'Jornada', icon: 'planet', description: 'Feche {n} portais.', targets: [1, 5, 20, 50, 100], metric: (s) => s.stats.portals },
   { id: 'baus', name: 'Caçador de Tesouros', category: 'Tesouros', icon: 'gift', description: 'Abra {n} baús.', targets: [1, 10, 50, 150, 365], metric: (s) => s.stats.chests },
   { id: 'itens', name: 'Colecionador', category: 'Tesouros', icon: 'cube', description: 'Encontre {n} itens.', targets: [1, 10, 30, 80, 200], metric: (s) => s.stats.items },
   { id: 'ouro', name: 'Fortuna', category: 'Tesouros', icon: 'ellipse', description: 'Ganhe {n} de ouro no total.', targets: [100, 1000, 5000, 20000, 100000], metric: (s) => s.stats.goldEarned },
@@ -62,6 +63,7 @@ const SINGULAR: [string, string][] = [
   ['recompensas', 'recompensa'],
   ['baús', 'baú'],
   ['itens', 'item'],
+  ['portais', 'portal'],
   ['dias', 'dia'],
   ['rank(s)', 'rank'],
   ['vez(es)', 'vez'],
