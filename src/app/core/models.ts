@@ -82,6 +82,16 @@ export interface DayRecord {
   done: number;
   total: number;
   xp: number;
+  /** Diárias que ficaram pendentes (adiadas não contam). */
+  missed?: number;
+  /** Concluídas além das Diárias do dia: semanais, mensais, avulsas e ocultas. */
+  extra?: number;
+  /** Dia de descanso ou férias. */
+  exempt?: boolean;
+  /** Todas as semanais e mensais estavam concluídas no fim do dia. */
+  periodsDone?: boolean;
+  /** O app não foi aberto nesse dia. */
+  absent?: boolean;
 }
 
 export interface SurpriseQuest {

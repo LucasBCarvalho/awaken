@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController, IonContent, IonIcon, IonToggle, ModalController } from '@ionic/angular';
 import { ACHIEVEMENTS, MAX_TIER_POINTS, TIERS } from '../../core/achievements';
@@ -7,6 +7,7 @@ import { GameStore } from '../../core/game.store';
 import { AttributeKey, ClassKey } from '../../core/models';
 import { ATTRIBUTES, ATTRIBUTE_KEYS, ATTRIBUTE_XP_STEP, MAX_HP, MAX_MANA, addDays } from '../../core/rules';
 import { CLASSES } from '../../core/catalog';
+import { CalendarDay, DAY_LEGEND, DAY_STATUS, buildCalendar } from '../../core/calendar';
 import { SystemWindowComponent } from '../../shared/system-window.component';
 import { StatBarComponent } from '../../shared/stat-bar.component';
 import { RadarComponent } from '../../shared/radar.component';
@@ -85,10 +86,17 @@ const SHADOW_DAYS = 66;
 
         <div class="section-label">Consistência · 12 semanas</div>
         <div class="card">
-          <div class="heat" role="img" [attr.aria-label]="'Mapa de consistência das últimas 12 semanas'">
+          <div class="heat">
             @for (d of heat(); track d.date) {
-              <i [style.opacity]="d.level === 0 ? 1 : 1" [class]="'l' + d.level" [attr.title]="d.date"></i>
+              <button type="button" [style.background]="dayStatus[d.status].color" [class.now]="d.date === store.today()" [class.sel]="d.date === selected()?.date"
+                [disabled]="d.future" [attr.aria-label]="dayLabel(d)" (click)="picked.set(d.date)"></button>
             }
+          </div>
+          @if (selected(); as d) {
+            <p class="day" aria-live="polite"><i [style.background]="dayStatus[d.status].color"></i><span><b>{{ dayLabel(d) }}</b>@if (dayDetail(d); as t) { <small>{{ t }}</small> }</span></p>
+          }
+          <div class="legend">
+            @for (k of legend; track k) { <span><i [style.background]="dayStatus[k].color"></i>{{ dayStatus[k].label }}</span> }
           </div>
           <div class="stats">
             <div><b class="num">{{ s().totalCompleted }}</b><span>missões</span></div>
@@ -188,8 +196,15 @@ const SHADOW_DAYS = 66;
     .cls { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; border-radius: 12px; border: 1px solid rgba(123,63,228,.5); background: rgba(123,63,228,.1); color: var(--text-primary); font: inherit; text-align: left; }
     .cls ion-icon { color: #b48cff; font-size: 1.4rem; } .cls b { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; } .cls small { color: var(--text-muted); font-size: .74rem; }
     .heat { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 3px; }
-    .heat i { aspect-ratio: 1; border-radius: 3px; background: rgba(47,139,255,.08); }
-    .heat i.l1 { background: rgba(47,139,255,.3); } .heat i.l2 { background: rgba(47,139,255,.55); } .heat i.l3 { background: #2f8bff; } .heat i.l4 { background: #5cc8ff; box-shadow: 0 0 4px #5cc8ff; }
+    .heat button { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px; cursor: pointer; }
+    .heat button:disabled { opacity: .4; cursor: default; }
+    .heat .now { box-shadow: 0 0 0 1.5px var(--system-cyan); }
+    .heat .sel { box-shadow: 0 0 0 2px #fff; }
+    .day { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 12px 0 0; font-size: .85rem; }
+    .day small { display: block; color: var(--text-muted); }
+    .day i, .legend i { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+    .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 10px; font-size: .74rem; color: var(--text-muted); }
+    .legend span { display: flex; align-items: center; gap: 6px; }
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; text-align: center; }
     .stats b { display: block; font-size: 1.2rem; color: var(--system-cyan); } .stats span { font-size: .7rem; color: var(--text-muted); }
     .shadow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
@@ -227,21 +242,29 @@ export class ProfilePage {
     const a = this.s().attributes;
     return [...ATTRIBUTE_KEYS].sort((x, y) => a[x] - a[y])[0] ?? null;
   });
+  readonly dayStatus = DAY_STATUS;
+  readonly legend = DAY_LEGEND;
   readonly heat = computed(() => {
     const today = this.store.today();
-    const map = new Map(this.s().history.map((h) => [h.date, h]));
-    const start = addDays(today, -83 - new Date(today + 'T12:00:00').getDay() + 6);
-    return Array.from({ length: 84 }, (_, i) => {
-      const date = addDays(start, i);
-      const h = map.get(date);
-      let level = 0;
-      if (h && h.total > 0) {
-        const r = h.done / h.total;
-        level = r >= 1 ? 4 : r >= 0.66 ? 3 : r >= 0.33 ? 2 : r > 0 ? 1 : 0;
-      } else if (h && h.xp > 0) level = 1;
-      return { date, level };
-    });
+    const start = addDays(today, -77 - new Date(today + 'T12:00:00').getDay());
+    return buildCalendar(this.s(), today, start, 84);
   });
+  readonly picked = signal<string | null>(null);
+  readonly selected = computed(() => this.heat().find((d) => d.date === (this.picked() ?? this.store.today())) ?? null);
+
+  dayLabel(d: CalendarDay): string {
+    return `${new Date(d.date + 'T12:00:00').toLocaleDateString('pt-BR')} · ${DAY_STATUS[d.status].label}`;
+  }
+
+  dayDetail(d: CalendarDay): string {
+    const r = d.record;
+    if (!r || r.absent) return d.status === 'missed' ? 'O app não foi aberto nesse dia' : '';
+    const parts = [`${r.done} de ${r.total} Diárias`];
+    if (r.extra) parts.push(`${r.extra} além do pedido`);
+    if (r.xp) parts.push(`${r.xp} XP`);
+    return parts.join(' · ');
+  }
+
   readonly weekXp = computed(() => {
     const from = addDays(this.store.today(), -6);
     return this.s().history.filter((h) => h.date >= from).reduce((s, h) => s + h.xp, 0);

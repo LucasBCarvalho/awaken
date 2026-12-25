@@ -14,6 +14,7 @@ import {
 import { CLASSES, FIXED_SHOP, ITEMS, ITEM_MAP, OBJECTIVES, QuestTemplate, SURPRISE_QUESTS, WEEKLY_SUGGESTIONS, fromLibrary } from './catalog';
 import { FeedbackService } from './feedback.service';
 import { LEVEL_LABEL, LIBRARY, Level, LibraryTemplate, levelForRank, resolveTemplate } from './library';
+import { isExempt, summarizeDay } from './calendar';
 import { ACHIEVEMENTS, TIERS, tiersReached } from './achievements';
 
 export interface Proposal {
@@ -502,6 +503,7 @@ export class GameStore {
 
       const rec = this.dayRecord(s, s.lastDayKey);
       rec.xp += xpGain;
+      if (t.type !== 'daily' || !this.dailiesToday().some((x) => x.id === t.id)) rec.extra = (rec.extra ?? 0) + 1;
 
       if (s.exam?.status === 'active' && t.difficulty === 'epic') s.exam.epicDone = true;
 
@@ -652,11 +654,13 @@ export class GameStore {
     const rest = s.settings.restDay === wd;
     const required = s.quests.filter((q) => q.type === 'daily' && q.weekdays.includes(wd) && q.period === prev);
     const failed = required.filter((q) => q.status === 'pending');
-    const done = required.filter((q) => q.status === 'done').length;
 
     const rec = this.dayRecord(s, prev);
-    rec.done = done;
-    rec.total = required.length;
+    Object.assign(rec, summarizeDay(s, prev, rec));
+    // total 0 mantém os dias ausentes fora das conquistas e da taxa de conclusão
+    for (let d = addDays(prev, 1); d < today; d = addDays(d, 1)) {
+      Object.assign(this.dayRecord(s, d), { absent: true, exempt: isExempt(s, d) });
+    }
 
     const exempt = vacation || rest;
     const frozen = !!s.streakFrozenUntil && s.streakFrozenUntil >= prev;
@@ -791,6 +795,8 @@ export class GameStore {
       s.gold += 10;
       s.stats.goldEarned += 10;
       s.stats.surprises++;
+      const rec = this.dayRecord(s, s.lastDayKey);
+      rec.extra = (rec.extra ?? 0) + 1;
       this.gainXp(s, sp.xp, events);
     });
     for (const e of events) this.emit(e);
