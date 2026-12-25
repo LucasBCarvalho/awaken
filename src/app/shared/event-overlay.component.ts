@@ -69,7 +69,7 @@ interface Float {
           <div class="full portal" (click)="dismiss()" role="dialog" aria-label="Portal fechado">
             <div class="lv-content">
               <div class="lv-tag">[ PORTAL FECHADO ]</div>
-              <aw-foe-art class="slain" [kind]="e.boss.kind" [boss]="true" [size]="170" [color]="portals[e.rank].color" />
+              <aw-foe-art class="slain" [kind]="e.boss.kind" [boss]="true" [size]="280" [art]="portals[e.rank].bossArt" [color]="portals[e.rank].color" />
               <div class="lv-title">{{ e.boss.name }}</div>
               <p class="lv-line">Chefe derrotado em {{ portals[e.rank].name }}.</p>
               <p class="lv-pts">+{{ e.xp }} XP · +{{ e.gold }} ouro</p>
@@ -134,7 +134,7 @@ interface Float {
     .float .hit { color: #ffb3c0; border-color: rgba(255,59,92,.6); }
     .portal { background: radial-gradient(circle at 50% 35%, rgba(58,28,113,.97), rgba(2,4,10,.98) 65%); }
     .portal .lv-title { font-size: 2rem; }
-    .slain { display: block; width: 170px; margin: 14px auto; animation: slain 1s cubic-bezier(.2,.8,.2,1) both; }
+    .slain { display: block; width: 280px; margin: 8px auto; animation: slain 1s cubic-bezier(.2,.8,.2,1) both; }
     @keyframes slain { 0% { transform: scale(1.5); opacity: 0; } 35% { transform: scale(1) rotate(-3deg); opacity: 1; } 50% { transform: rotate(3deg); } 65% { transform: rotate(-2deg); } 100% { transform: none; } }
 
     .backdrop { position: absolute; inset: 0; background: rgba(2,4,10,.72); display: grid; place-items: center; padding: 24px; animation: fade .2s ease both; }

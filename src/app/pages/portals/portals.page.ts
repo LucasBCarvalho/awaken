@@ -25,10 +25,10 @@ import { RankBadgeComponent } from '../../shared/rank-badge.component';
               <aw-rank-badge [rank]="p.rank" [size]="40" />
               <div><b class="display">{{ defs[p.rank].name }}</b><small>{{ daysLeft() }}</small></div>
             </div>
-            <div class="stage">
+            <div class="stage" [class.big]="foe()!.boss">
               <div class="vortex glow-fx" aria-hidden="true"></div>
               @for (hp of [foe()!.hp]; track hp) {
-                <aw-foe-art class="shake" [kind]="foe()!.kind" [boss]="foe()!.boss" [size]="foe()!.boss ? 190 : 150" [color]="defs[p.rank].color" />
+                <aw-foe-art class="shake" [kind]="foe()!.kind" [boss]="foe()!.boss" [size]="foe()!.boss ? 300 : 150" [art]="foe()!.boss ? defs[p.rank].bossArt : null" [color]="defs[p.rank].color" />
               }
             </div>
             <div class="fname display">@if (foe()!.boss) { <span class="tag">CHEFE</span> }{{ foe()!.name }}</div>
@@ -129,6 +129,7 @@ import { RankBadgeComponent } from '../../shared/rank-badge.component';
       background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--pc) 22%, transparent), transparent 60%), var(--bg-surface); }
     .ahead { display: flex; align-items: center; gap: 12px; } .ahead small { display: block; color: var(--gold); font-size: .8rem; }
     .stage { position: relative; height: 210px; display: grid; place-items: center; }
+    .stage.big { height: 310px; } .stage.big .vortex { display: none; }
     .stage > * { grid-area: 1 / 1; }
     .stage .vortex { width: 180px; height: 210px; opacity: .35; }
     .shake { animation: shake .5s ease both; }

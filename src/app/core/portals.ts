@@ -14,6 +14,8 @@ export interface PortalDef {
   rank: Rank;
   name: string;
   color: string;
+  /** Gravura do chefe (public/bosses), usada como máscara e pintada com a cor do portal. */
+  bossArt: string;
   foes: { name: string; kind: FoeKind; hp: number }[];
   xp: number;
   gold: number;
@@ -24,36 +26,36 @@ export interface PortalDef {
 /** O último inimigo de cada portal é o chefe. */
 export const PORTALS: Record<Rank, PortalDef> = {
   E: {
-    rank: 'E', name: 'Covil das Cinzas', color: '#9AA5B8', xp: 100, gold: 60, loot: 'uncommon',
+    rank: 'E', name: 'Covil das Cinzas', color: '#C9D3E6', bossArt: '/bosses/e.webp', xp: 100, gold: 60, loot: 'uncommon',
     foes: [{ name: 'Lobo de Cinza', kind: 'beast', hp: 40 }, { name: 'Rastejante das Frestas', kind: 'spider', hp: 50 }, { name: 'Alfa de Cinza', kind: 'beast', hp: 110 }],
   },
   D: {
-    rank: 'D', name: 'Minas Sem Luz', color: '#3DDC97', xp: 250, gold: 120, loot: 'uncommon',
-    foes: [{ name: 'Golem de Escória', kind: 'golem', hp: 90 }, { name: 'Vigia Oco', kind: 'knight', hp: 110 }, { name: 'Rainha de Vidro', kind: 'spider', hp: 250 }],
+    rank: 'D', name: 'Minas Sem Luz', color: '#3DDC97', bossArt: '/bosses/d.webp', xp: 250, gold: 120, loot: 'uncommon',
+    foes: [{ name: 'Golem de Escória', kind: 'golem', hp: 90 }, { name: 'Vigia Oco', kind: 'knight', hp: 110 }, { name: 'Serpe de Vidro', kind: 'demon', hp: 250 }],
   },
   C: {
-    rank: 'C', name: 'Catedral Submersa', color: '#2F8BFF', xp: 600, gold: 220, loot: 'rare',
+    rank: 'C', name: 'Catedral Submersa', color: '#5FB0FF', bossArt: '/bosses/c.webp', xp: 600, gold: 220, loot: 'rare',
     foes: [
       { name: 'Afogado', kind: 'specter', hp: 110 }, { name: 'Golem de Coral', kind: 'golem', hp: 140 },
-      { name: 'Espectro do Coro', kind: 'specter', hp: 160 }, { name: 'Sacerdote das Marés', kind: 'demon', hp: 340 },
+      { name: 'Espectro do Coro', kind: 'specter', hp: 160 }, { name: 'Leviatã das Marés', kind: 'demon', hp: 340 },
     ],
   },
   B: {
-    rank: 'B', name: 'Fortaleza Rubra', color: '#5CC8FF', xp: 1100, gold: 380, loot: 'rare',
+    rank: 'B', name: 'Fortaleza Rubra', color: '#FF6A7C', bossArt: '/bosses/b.webp', xp: 1100, gold: 380, loot: 'rare',
     foes: [
       { name: 'Cão de Guerra', kind: 'beast', hp: 165 }, { name: 'Sentinela Rubra', kind: 'knight', hp: 195 },
       { name: 'Aríete Vivo', kind: 'golem', hp: 240 }, { name: 'Comandante Rubro', kind: 'knight', hp: 450 },
     ],
   },
   A: {
-    rank: 'A', name: 'Abismo Congelado', color: '#F5C451', xp: 2000, gold: 650, loot: 'epic',
+    rank: 'A', name: 'Abismo Congelado', color: '#9FE8FF', bossArt: '/bosses/a.webp', xp: 2000, gold: 650, loot: 'epic',
     foes: [
       { name: 'Uivo Branco', kind: 'beast', hp: 205 }, { name: 'Tecelã da Geada', kind: 'spider', hp: 255 },
       { name: 'Guarda Glacial', kind: 'knight', hp: 305 }, { name: 'Tirano do Gelo Negro', kind: 'demon', hp: 635 },
     ],
   },
   S: {
-    rank: 'S', name: 'Trono Vazio', color: '#7B3FE4', xp: 4000, gold: 1200, loot: 'epic',
+    rank: 'S', name: 'Trono Vazio', color: '#B48CFF', bossArt: '/bosses/s.webp', xp: 4000, gold: 1200, loot: 'epic',
     foes: [
       { name: 'Eco Sem Rosto', kind: 'specter', hp: 250 }, { name: 'Colosso Partido', kind: 'golem', hp: 325 },
       { name: 'Arauto do Fim', kind: 'demon', hp: 400 }, { name: 'Soberano do Eclipse', kind: 'demon', hp: 825 },

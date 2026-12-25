@@ -90,7 +90,7 @@ const TABS: { key: QuestType; label: string }[] = [
 
         @if (foe(); as f) {
           <button class="battle" type="button" (click)="goPortals()" [attr.aria-label]="'Portal em andamento: ' + f.name + ', ' + f.hp + ' de ' + f.maxHp + ' de HP'">
-            @for (hp of [f.hp]; track hp) { <aw-foe-art class="shake" [kind]="f.kind" [boss]="f.boss" [size]="52" [color]="foeColor()" /> }
+            @for (hp of [f.hp]; track hp) { <aw-foe-art class="shake" [kind]="f.kind" [boss]="f.boss" [size]="f.boss ? 64 : 52" [art]="f.boss ? foePortal().bossArt : null" [color]="foePortal().color" /> }
             <span class="binfo"><b>{{ f.name }}</b><aw-stat-bar kind="hp" [label]="f.boss ? 'CHEFE' : 'HP'" [value]="f.hp" [max]="f.maxHp" [showText]="true" /></span>
             <ion-icon name="chevron-forward" />
           </button>
@@ -214,7 +214,7 @@ export class MissionsPage {
     const p = this.s().portal;
     return p ? p.foes[p.floor] : null;
   });
-  readonly foeColor = computed(() => PORTALS[this.s().portal?.rank ?? 'E'].color);
+  readonly foePortal = computed(() => PORTALS[this.s().portal?.rank ?? 'E']);
   readonly tabs = TABS;
   readonly tab = signal<QuestType>('daily');
   readonly focusCost = SKILL_COST.focus;

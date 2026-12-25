@@ -6,6 +6,9 @@ import { FoeKind } from '../core/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true', '[style.--fc]': 'color()' },
   template: `
+    @if (art(); as src) {
+      <div class="art" [style.width.px]="size()" [style.height.px]="size()" [style.--art]="'url(' + src + ')'"></div>
+    } @else {
     <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 100 100">
       @if (boss()) {
         <path class="aura" d="M50 2 L58 16 L72 6 L73 22 L90 18 L84 34 L98 42 L86 52 L96 68 L80 70 L80 88 L64 82 L50 98 L36 82 L20 88 L20 70 L4 68 L14 52 L2 42 L16 34 L10 18 L27 22 L28 6 L42 16Z" />
@@ -53,9 +56,11 @@ import { FoeKind } from '../core/models';
         }
       </g>
     </svg>
+    }
   `,
   styles: `
     :host { display: inline-flex; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--fc) 55%, transparent)); }
+    .art { background: linear-gradient(#fff, var(--fc) 85%); -webkit-mask: var(--art) center / contain no-repeat; mask: var(--art) center / contain no-repeat; }
     svg { display: block; overflow: visible; }
     .body { fill: color-mix(in srgb, var(--fc) 26%, #0a0f1c); stroke: var(--fc); stroke-width: 2.4; stroke-linejoin: round; }
     .shade { fill: rgba(3, 5, 12, .45); }
@@ -70,6 +75,8 @@ import { FoeKind } from '../core/models';
 })
 export class FoeArtComponent {
   readonly kind = input.required<FoeKind>();
+  /** Gravura pronta; sem ela, usa o desenho do tipo. */
+  readonly art = input<string | null>(null);
   readonly color = input('#5CC8FF');
   readonly boss = input(false);
   readonly size = input(120);
